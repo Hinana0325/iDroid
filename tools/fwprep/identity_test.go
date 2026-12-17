@@ -48,13 +48,15 @@ func TestWriteIdentityPhone(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(dir, identityFile)
-	if err := os.WriteFile(path, []byte("machine=Watch7,5\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
 	for _, dt := range []*dtNode{
 		identityTree(map[string]string{"model": phoneModel}),
 		identityTree(nil),
 	} {
+		// Seed a stale identity before each case: the phone case removes it,
+		// so the empty-model case must not inherit that removal.
+		if err := os.WriteFile(path, []byte("machine=Watch7,5\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
 		if err := writeIdentity(dir, dt); err != nil {
 			t.Fatal(err)
 		}
@@ -148,8 +150,10 @@ func TestWriteIdentitySystemVersion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(b), "os_version=") {
-		t.Errorf("identity %q kept a version it could not read", b)
+	for _, line := range []string{"os_version=", "os_build="} {
+		if strings.Contains(string(b), line) {
+			t.Errorf("identity %q kept a %s it could not read", b, line)
+		}
 	}
 }
 
